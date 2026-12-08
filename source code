@@ -2,373 +2,156 @@
 #include <iostream>
 #include <vector>
 #include <queue>
-#include <fstream>
-#include <sstream>
-#include <iomanip>
-#include <limits>
 using namespace std;
 
-// Taxi class
 class Taxi {
-private:
-    int taxiId;
-    string driverName;
-    string registrationNo;
+public:
+    int id;
+    string driver;
     bool available;
 
-public:
-    Taxi() : taxiId(0), available(true) {}
-
-    Taxi(int id, const string& driver, const string& reg)
-        : taxiId(id), driverName(driver),
-          registrationNo(reg), available(true) {}
-
-    int getId() const { return taxiId; }
-    string getDriverName() const { return driverName; }
-    string getRegistrationNo() const { return registrationNo; }
-    bool isAvailable() const { return available; }
-
-    void setAvailable(bool status) {
-        available = status;
-    }
-
-    void display() const {
-        cout << left << setw(10) << taxiId
-             << setw(22) << driverName
-             << setw(18) << registrationNo
-             << (available ? "Available" : "On Trip") << '\n';
+    Taxi(int i, string d) {
+        id = i;
+        driver = d;
+        available = true;
     }
 };
 
-// Booking class
-class Booking {
-private:
-    int bookingId;
-    string passengerName;
-    string destination;
-    int taxiId;
-
-public:
-    Booking(int id, const string& passenger,
-            const string& dest, int taxi)
-        : bookingId(id), passengerName(passenger),
-          destination(dest), taxiId(taxi) {}
-
-    void display() const {
-        cout << left << setw(12) << bookingId
-             << setw(22) << passengerName
-             << setw(22) << destination
-             << taxiId << '\n';
-    }
-};
-
-// Airport Taxi Management System
 class AirportTaxiSystem {
-private:
     vector<Taxi> taxis;
-    queue<int> waitingQueue;
-    vector<Booking> bookings;
-    int nextBookingId = 1001;
-
-    int findTaxiIndex(int id) const {
-        for (int i = 0; i < (int)taxis.size(); i++) {
-            if (taxis[i].getId() == id)
-                return i;
-        }
-        return -1;
-    }
-
-    // Save taxi information
-    void saveData() const {
-        ofstream out("taxi_data.txt");
-
-        if (!out) {
-            cout << "Warning: Could not save taxi data.\n";
-            return;
-        }
-
-        for (const Taxi& t : taxis) {
-            out << t.getId() << '|'
-                << t.getDriverName() << '|'
-                << t.getRegistrationNo() << '|'
-                << t.isAvailable() << '\n';
-        }
-    }
-
-    // Load saved taxi information
-    void loadData() {
-        ifstream in("taxi_data.txt");
-
-        if (!in) return;
-
-        string line;
-
-        while (getline(in, line)) {
-            stringstream ss(line);
-
-            string idText, driver, reg, statusText;
-
-            if (!getline(ss, idText, '|') ||
-                !getline(ss, driver, '|') ||
-                !getline(ss, reg, '|') ||
-                !getline(ss, statusText))
-                continue;
-
-            try {
-                Taxi t(stoi(idText), driver, reg);
-                t.setAvailable(statusText == "1");
-
-                taxis.push_back(t);
-
-                if (t.isAvailable())
-                    waitingQueue.push(t.getId());
-
-            } catch (...) {
-                // Ignore invalid records
-            }
-        }
-    }
-
-    void printTaxiHeader() const {
-        cout << left << setw(10) << "Taxi ID"
-             << setw(22) << "Driver"
-             << setw(18) << "Registration"
-             << "Status\n";
-
-        cout << string(62, '-') << '\n';
-    }
+    queue<int> taxiQueue;
 
 public:
-    AirportTaxiSystem() {
-        loadData();
-    }
-
-    // Register a new taxi
     void registerTaxi() {
         int id;
-        string driver, reg;
+        string name;
 
-        cout << "Enter taxi ID: ";
+        cout << "Enter Taxi ID: ";
         cin >> id;
 
-        if (findTaxiIndex(id) != -1) {
-            cout << "Taxi ID already exists.\n";
-            return;
+        for (auto t : taxis) {
+            if (t.id == id) {
+                cout << "Taxi already exists!\n";
+                return;
+            }
         }
 
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cout << "Enter Driver Name: ";
+        cin >> name;
 
-        cout << "Enter driver name: ";
-        getline(cin, driver);
+        taxis.push_back(Taxi(id, name));
+        taxiQueue.push(id);
 
-        cout << "Enter vehicle registration number: ";
-        getline(cin, reg);
-
-        if (driver.empty() || reg.empty()) {
-            cout << "Details cannot be empty.\n";
-            return;
-        }
-
-        taxis.emplace_back(id, driver, reg);
-        waitingQueue.push(id);
-
-        saveData();
-
-        cout << "Taxi registered successfully!\n";
+        cout << "Taxi Registered Successfully!\n";
     }
 
-    // Display all taxis
-    void showTaxis() const {
+    void showTaxis() {
         if (taxis.empty()) {
-            cout << "No taxis registered.\n";
+            cout << "No taxis registered!\n";
             return;
         }
 
-        printTaxiHeader();
-
-        for (const Taxi& t : taxis)
-            t.display();
+        for (auto t : taxis) {
+            cout << "\nTaxi ID: " << t.id;
+            cout << "\nDriver: " << t.driver;
+            cout << "\nStatus: "
+                 << (t.available ? "Available" : "Busy")
+                 << "\n";
+        }
     }
 
-    // Display waiting queue
-    void showQueue() const {
-        if (waitingQueue.empty()) {
-            cout << "Waiting queue is empty.\n";
+    void showQueue() {
+        if (taxiQueue.empty()) {
+            cout << "Queue is empty!\n";
             return;
         }
 
-        queue<int> temp = waitingQueue;
+        queue<int> temp = taxiQueue;
 
-        cout << "Taxi waiting order: ";
-
+        cout << "Waiting Queue: ";
         while (!temp.empty()) {
-            cout << temp.front();
+            cout << temp.front() << " ";
             temp.pop();
-
-            if (!temp.empty())
-                cout << " -> ";
         }
-
-        cout << '\n';
+        cout << endl;
     }
 
-    // Book a taxi
     void bookTaxi() {
-        if (waitingQueue.empty()) {
-            cout << "No taxi is currently available.\n";
+        if (taxiQueue.empty()) {
+            cout << "No Taxi Available!\n";
             return;
         }
 
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        int id = taxiQueue.front();
+        taxiQueue.pop();
 
-        string passenger, destination;
-
-        cout << "Enter passenger name: ";
-        getline(cin, passenger);
-
-        cout << "Enter destination: ";
-        getline(cin, destination);
-
-        if (passenger.empty() || destination.empty()) {
-            cout << "Details cannot be empty.\n";
-            return;
+        for (auto &t : taxis) {
+            if (t.id == id) {
+                t.available = false;
+                cout << "Taxi " << id
+                     << " assigned to passenger!\n";
+                return;
+            }
         }
-
-        int taxiId = waitingQueue.front();
-        waitingQueue.pop();
-
-        int index = findTaxiIndex(taxiId);
-
-        if (index == -1) {
-            cout << "Taxi data is inconsistent.\n";
-            return;
-        }
-
-        taxis[index].setAvailable(false);
-
-        bookings.emplace_back(
-            nextBookingId++, passenger, destination, taxiId
-        );
-
-        saveData();
-
-        cout << "\nBooking successful!\n";
-        cout << "Assigned Taxi ID: " << taxiId << '\n';
-        cout << "Driver: " << taxis[index].getDriverName() << '\n';
-        cout << "Vehicle: " << taxis[index].getRegistrationNo() << '\n';
     }
 
-    // Complete a trip
     void completeTrip() {
         int id;
-
-        cout << "Enter taxi ID: ";
+        cout << "Enter Taxi ID: ";
         cin >> id;
 
-        int index = findTaxiIndex(id);
-
-        if (index == -1) {
-            cout << "Taxi ID not found.\n";
-            return;
-        }
-
-        if (taxis[index].isAvailable()) {
-            cout << "Taxi is already available.\n";
-            return;
-        }
-
-        taxis[index].setAvailable(true);
-        waitingQueue.push(id);
-
-        saveData();
-
-        cout << "Trip completed successfully!\n";
-        cout << "Taxi added to the waiting queue.\n";
-    }
-
-    // Display bookings
-    void showBookings() const {
-        if (bookings.empty()) {
-            cout << "No bookings in this session.\n";
-            return;
-        }
-
-        cout << left << setw(12) << "Booking ID"
-             << setw(22) << "Passenger"
-             << setw(22) << "Destination"
-             << "Taxi ID\n";
-
-        cout << string(65, '-') << '\n';
-
-        for (const Booking& b : bookings)
-            b.display();
-    }
-
-    // Main menu
-    void run() {
-        int choice;
-
-        do {
-            cout << "\n========== AIRPORT TAXI QUEUE MANAGEMENT ==========\n";
-            cout << "1. Register a taxi\n";
-            cout << "2. Display all taxis\n";
-            cout << "3. Display waiting queue\n";
-            cout << "4. Book / assign a taxi\n";
-            cout << "5. Mark trip complete\n";
-            cout << "6. Display bookings\n";
-            cout << "0. Exit\n";
-
-            cout << "Enter your choice: ";
-
-            if (!(cin >> choice)) {
-                cin.clear();
-                cin.ignore(numeric_limits<streamsize>::max(), '\n');
-                cout << "Invalid input.\n";
-                continue;
+        for (auto &t : taxis) {
+            if (t.id == id && !t.available) {
+                t.available = true;
+                taxiQueue.push(id);
+                cout << "Trip Completed Successfully!\n";
+                return;
             }
+        }
 
-            switch (choice) {
-                case 1:
-                    registerTaxi();
-                    break;
-
-                case 2:
-                    showTaxis();
-                    break;
-
-                case 3:
-                    showQueue();
-                    break;
-
-                case 4:
-                    bookTaxi();
-                    break;
-
-                case 5:
-                    completeTrip();
-                    break;
-
-                case 6:
-                    showBookings();
-                    break;
-
-                case 0:
-                    saveData();
-                    cout << "Thank you. System closed.\n";
-                    break;
-
-                default:
-                    cout << "Invalid choice. Try again.\n";
-            }
-
-        } while (choice != 0);
+        cout << "Taxi not found or already available!\n";
     }
 };
 
-// Main function
 int main() {
     AirportTaxiSystem system;
-    system.run();
+    int choice;
+
+    do {
+        cout << "\n===== AIRPORT TAXI QUEUE SYSTEM =====\n";
+        cout << "1. Register Taxi\n";
+        cout << "2. Show All Taxis\n";
+        cout << "3. Show Waiting Queue\n";
+        cout << "4. Book Taxi\n";
+        cout << "5. Complete Trip\n";
+        cout << "0. Exit\n";
+        cout << "Enter Choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 1:
+                system.registerTaxi();
+                break;
+            case 2:
+                system.showTaxis();
+                break;
+            case 3:
+                system.showQueue();
+                break;
+            case 4:
+                system.bookTaxi();
+                break;
+            case 5:
+                system.completeTrip();
+                break;
+            case 0:
+                cout << "Thank You!\n";
+                break;
+            default:
+                cout << "Invalid Choice!\n";
+        }
+
+    } while (choice != 0);
 
     return 0;
 }
